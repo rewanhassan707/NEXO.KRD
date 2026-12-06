@@ -8,14 +8,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
---navy:#071b35;
---navy2:#102c4d;
---cyan:#08c4c7;
---white:#fff;
---bg:#f4f7fa;
---text:#172b42;
---muted:#718096;
---border:#e3eaf0;
+--navy:#071b35;--navy2:#102c4d;--cyan:#08c4c7;
+--white:#fff;--bg:#f4f7fa;--text:#172b42;
+--muted:#718096;--border:#e3eaf0;
 }
 *{box-sizing:border-box}
 body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text)}
@@ -61,28 +56,33 @@ footer{background:var(--navy);color:#dce7f1;padding:30px 5%;text-align:center;li
 .auth-tabs{display:flex;gap:8px;margin:18px 0}
 .auth-tabs button{flex:1}
 .notice{font-size:13px;color:var(--muted);line-height:1.8}
-.message{padding:10px;border-radius:9px;background:#eef8f8;margin:12px 0;font-size:13px}
+.message{padding:10px;border-radius:9px;background:#eef8f8;margin:12px 0;font-size:13px;line-height:1.8}
 .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--border);padding:10px;justify-content:space-around;z-index:5}
 .bottom-nav button{border:0;background:none;color:var(--navy);font-size:12px}
 main{padding-bottom:65px}
+.overlay{position:fixed;inset:0;background:#071b35aa;z-index:20;display:flex;align-items:center;justify-content:center;padding:15px}
+.modal{background:white;width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:18px;padding:22px}
+.modal h2{color:var(--navy)}
+.profile-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.avatar{width:95px;height:95px;border-radius:50%;object-fit:cover;border:3px solid var(--cyan);background:#eaf2f5}
+.profile-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}
+.profile-edit{margin-top:15px}
+.profile-edit h3{color:var(--navy)}
+.profile-message{padding:12px;border-radius:9px;background:#eef8f8;margin-top:12px;font-size:13px;line-height:1.8}
 @media(max-width:650px){
-header{padding:13px 4%}
-nav{gap:5px}
-nav button{font-size:12px}
-.hero{padding:38px 5%}
-.hero h1{font-size:24px}
+header{padding:13px 4%}nav{gap:5px}nav button{font-size:12px}
+.hero{padding:38px 5%}.hero h1{font-size:24px}
 section{padding:25px 4%}
 }
 </style>
 </head>
 <body>
 
-<!-- پەڕەی Login و Create Account -->
+<!-- LOGIN / CREATE ACCOUNT -->
 <div id="authGate" class="auth-page">
  <div class="auth-card">
   <div class="auth-logo">NEXO</div>
   <h2 id="authTitle">دروستکردنی هەژمار</h2>
-
   <div class="auth-tabs">
    <button class="primary" id="signupTab" onclick="setAuthMode('signup')">دروستکردنی هەژمار</button>
    <button class="secondary" id="loginTab" onclick="setAuthMode('login')">چوونەژوورەوە</button>
@@ -97,29 +97,25 @@ section{padding:25px 4%}
      <option value="professional">پیشەکاری تاک</option>
     </select>
    </div>
-
    <div class="field">
     <label>ناوی تەواو</label>
     <input id="fullName" placeholder="ناوی تەواوت بنووسە">
    </div>
-
    <div class="field">
     <label>ژمارەی مۆبایل</label>
-    <input id="phone" placeholder="07xxxxxxxxx">
+    <input id="phone" type="tel" placeholder="07xxxxxxxxx">
    </div>
-
    <div class="field hidden" id="companyNameField">
     <label>ناوی کۆمپانیا</label>
     <input id="companyName" placeholder="ناوی کۆمپانیا">
    </div>
-
    <div id="providerFields" class="hidden">
     <div class="field">
-     <label>خزمەتگوزارییەکانی تۆ (دەتوانیت زیاتر لە یەک هەڵبژێریت)</label>
+     <label>خزمەتگوزارییەکانت</label>
      <div class="check-grid" id="categoryChoices"></div>
     </div>
     <div class="field">
-     <label>شارەکانی کارکردنت (دەتوانیت زیاتر لە یەک هەڵبژێریت)</label>
+     <label>شارەکانی کارکردنت</label>
      <div class="check-grid" id="cityChoices"></div>
     </div>
    </div>
@@ -133,14 +129,13 @@ section{padding:25px 4%}
    <label>وشەی نهێنی</label>
    <input id="password" type="password" placeholder="وشەی نهێنی">
   </div>
-
   <div id="authMessage" class="message hidden"></div>
   <button class="primary" id="authSubmit" style="width:100%" onclick="submitAuth()">دروستکردنی هەژمار</button>
   <p class="notice" style="text-align:center">بۆ کارکردنی هەژمارەکان، پێویستە Supabase ڕێکبخرێت.</p>
  </div>
 </div>
 
-<!-- ئەم بەشە تەنها دوای Login دەردەکەوێت -->
+<!-- MAIN APP -->
 <div id="appShell" class="hidden">
 <header>
  <div class="logo">NEXO</div>
@@ -156,19 +151,15 @@ section{padding:25px 4%}
   <h1>بەخێربێیت بۆ NEXO</h1>
   <p>هەموو خزمەتگوزارییەکان لە یەک شوێن</p>
   <div class="search">
-   <select id="citySearch">
-    <option value="">هەموو شارەکان</option>
-   </select>
+   <select id="citySearch"><option value="">هەموو شارەکان</option></select>
    <input id="serviceSearch" placeholder="بەدوای خزمەتگوزارییەکدا بگەڕێ...">
    <button class="primary" onclick="searchServices()">گەڕان</button>
   </div>
  </div>
-
  <section>
   <div class="section-title"><h2>بەشەکانی خزمەتگوزاری</h2></div>
   <div class="categories" id="categories"></div>
  </section>
-
  <section id="servicesSection">
   <div class="section-title">
    <h2>خزمەتگوزارییەکان</h2>
@@ -184,6 +175,7 @@ section{padding:25px 4%}
  <section>
   <div class="section-title"><h2>Profile ـی من</h2></div>
   <div class="account-box" id="profileInfo"></div>
+
   <div class="account-box">
    <h3>داواکارییەکانم</h3>
    <div id="myRequests" class="notice">داواکارییەکانت لێرە پیشان دەدرێن.</div>
@@ -197,6 +189,7 @@ section{padding:25px 4%}
  <button onclick="showPage('profile')">👤<br>Profile</button>
 </div>
 
+<!-- SERVICE REQUEST MODAL -->
 <div class="overlay hidden" id="requestOverlay">
  <div class="modal">
   <h2>داواکاری خزمەتگوزاری</h2>
@@ -222,19 +215,12 @@ section{padding:25px 4%}
 </footer>
 
 <script>
-// ------------------------------------
 // SUPABASE CONFIGURATION
-// ------------------------------------
-// URL و anon/publishable key ـی Supabase دابنێ.
-// service_role key لێرە مەنووسە.
-
 const SUPABASE_URL = "https://tewifesodufwfhyithlv.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_L_tO7wIsPTagxyB-h37EIw_YVxeAHYf";
 
 let db = null;
-if(window.supabase &&
-   SUPABASE_URL !== "YOUR_SUPABASE_URL" &&
-   SUPABASE_ANON_KEY !== "YOUR_SUPABASE_ANON_KEY"){
+if(window.supabase){
  db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
 }
 
@@ -265,13 +251,13 @@ function buildChoices(){
  const catBox=document.getElementById("categoryChoices");
  const cityBox=document.getElementById("cityChoices");
 
- catBox.innerHTML=categories.map((c,i)=>`
+ catBox.innerHTML=categories.map(c=>`
   <label class="check-item">
    <input type="checkbox" name="providerCategory" value="${c.name}">
    ${c.icon} ${c.name}
   </label>`).join("");
 
- cityBox.innerHTML=cities.map((city,i)=>`
+ cityBox.innerHTML=cities.map(city=>`
   <label class="check-item">
    <input type="checkbox" name="providerCity" value="${city}">
    ${city}
@@ -292,26 +278,18 @@ function selectedValues(name){
 
 function roleChanged(){
  const role=document.getElementById("role").value;
- document.getElementById("providerFields").classList.toggle(
-  "hidden",role==="customer"
- );
- document.getElementById("companyNameField").classList.toggle(
-  "hidden",role!=="company"
- );
+ document.getElementById("providerFields").classList.toggle("hidden",role==="customer");
+ document.getElementById("companyNameField").classList.toggle("hidden",role!=="company");
 }
 
 function setAuthMode(mode){
  authMode=mode;
  const signup=mode==="signup";
  document.getElementById("signupFields").classList.toggle("hidden",!signup);
- document.getElementById("authTitle").textContent=
-  signup?"دروستکردنی هەژمار":"چوونەژوورەوە";
- document.getElementById("authSubmit").textContent=
-  signup?"دروستکردنی هەژمار":"چوونەژوورەوە";
- document.getElementById("signupTab").className=
-  signup?"primary":"secondary";
- document.getElementById("loginTab").className=
-  signup?"secondary":"primary";
+ document.getElementById("authTitle").textContent=signup?"دروستکردنی هەژمار":"چوونەژوورەوە";
+ document.getElementById("authSubmit").textContent=signup?"دروستکردنی هەژمار":"چوونەژوورەوە";
+ document.getElementById("signupTab").className=signup?"primary":"secondary";
+ document.getElementById("loginTab").className=signup?"secondary":"primary";
  document.getElementById("authMessage").classList.add("hidden");
 }
 
@@ -322,10 +300,7 @@ function showMessage(text){
 }
 
 async function submitAuth(){
- if(!db){
-  showMessage("تکایە سەرەتا Supabase URL و Key ڕێکبخە.");
-  return;
- }
+ if(!db){showMessage("Supabase ڕێک نەخراوە.");return;}
  if(authMode==="signup") await signUp();
  else await signIn();
 }
@@ -339,62 +314,40 @@ async function signUp(){
  const companyName=document.getElementById("companyName").value.trim();
 
  if(!fullName||!email||!password){
-  showMessage("تکایە خانە پێویستەکان پڕ بکەرەوە.");
-  return;
+  showMessage("تکایە خانە پێویستەکان پڕ بکەرەوە.");return;
  }
  if(password.length<6){
-  showMessage("وشەی نهێنی دەبێت لانیکەم ٦ پیت بێت.");
-  return;
+  showMessage("وشەی نهێنی دەبێت لانیکەم ٦ پیت بێت.");return;
  }
  if(role==="company"&&!companyName){
-  showMessage("تکایە ناوی کۆمپانیا بنووسە.");
-  return;
+  showMessage("تکایە ناوی کۆمپانیا بنووسە.");return;
  }
 
  let providerCategories=[];
  let providerCities=[];
-
  if(role!=="customer"){
   providerCategories=selectedValues("providerCategory");
   providerCities=selectedValues("providerCity");
-
-  if(!providerCategories.length){
-   showMessage("تکایە لانیکەم یەک خزمەتگوزاری هەڵبژێرە.");
-   return;
-  }
-  if(!providerCities.length){
-   showMessage("تکایە لانیکەم یەک شار هەڵبژێرە.");
-   return;
-  }
+  if(!providerCategories.length){showMessage("لانیکەم یەک خزمەتگوزاری هەڵبژێرە.");return;}
+  if(!providerCities.length){showMessage("لانیکەم یەک شار هەڵبژێرە.");return;}
  }
 
  showMessage("چاوەڕێ بکە...");
-
  const {data,error}=await db.auth.signUp({
-  email,
-  password,
-  options:{
-   data:{
-    full_name:fullName,
-    phone:phone,
-    role:role,
-    company_name:role==="company"?companyName:"",
-    service_categories:providerCategories,
-    service_cities:providerCities
-   }
-  }
+  email,password,
+  options:{data:{
+   full_name:fullName,phone,role,
+   company_name:role==="company"?companyName:"",
+   service_categories:providerCategories,
+   service_cities:providerCities
+  }}
  });
 
- if(error){
-  showMessage(error.message);
-  return;
- }
-
- if(data.session && data.user){
-  currentUser=data.user;
-  enterApp();
+ if(error){showMessage(error.message);return;}
+ if(data.session&&data.user){
+  currentUser=data.user;enterApp();
  }else{
-  showMessage("هەژمارەکەت دروستکرا. تکایە ئەگەر پشتڕاستکردنەوەی ئیمەیڵت داوا کرا، ئیمەیڵەکەت پشتڕاست بکەرەوە و پاشان Login بکە.");
+  showMessage("هەژمارەکەت دروستکرا. ئەگەر پشتڕاستکردنەوەی ئیمەیڵ داوا کرا، ئیمەیڵەکەت پشتڕاست بکەرەوە و Login بکە.");
   setAuthMode("login");
  }
 }
@@ -402,22 +355,12 @@ async function signUp(){
 async function signIn(){
  const email=document.getElementById("email").value.trim();
  const password=document.getElementById("password").value;
-
- if(!email||!password){
-  showMessage("ئیمەیڵ و وشەی نهێنی بنووسە.");
-  return;
- }
+ if(!email||!password){showMessage("ئیمەیڵ و وشەی نهێنی بنووسە.");return;}
 
  showMessage("چاوەڕێ بکە...");
  const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){
-  showMessage(error.message);
-  return;
- }
-
- currentUser=data.user;
- enterApp();
+ if(error){showMessage(error.message);return;}
+ currentUser=data.user;enterApp();
 }
 
 function enterApp(){
@@ -425,7 +368,6 @@ function enterApp(){
  document.getElementById("appShell").classList.remove("hidden");
  document.getElementById("bottomNav").classList.remove("hidden");
  document.getElementById("appFooter").classList.remove("hidden");
-
  showPage("services");
  updateProfile();
  loadServices();
@@ -443,17 +385,9 @@ async function logout(){
 }
 
 function showPage(page){
- document.getElementById("servicesPage").classList.toggle(
-  "hidden",page!=="services"
- );
- document.getElementById("profilePage").classList.toggle(
-  "hidden",page!=="profile"
- );
-
- if(page==="profile"){
-  updateProfile();
-  loadMyRequests();
- }
+ document.getElementById("servicesPage").classList.toggle("hidden",page!=="services");
+ document.getElementById("profilePage").classList.toggle("hidden",page!=="profile");
+ if(page==="profile"){updateProfile();loadMyRequests();}
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -463,38 +397,230 @@ function escapeHTML(value){
  }[char]));
 }
 
+// PROFILE VIEW + EDIT
 function updateProfile(){
  if(!currentUser)return;
-
  const meta=currentUser.user_metadata||{};
- const roleNames={
-  customer:"کڕیار",
-  company:"خاوەنی کۆمپانیا",
-  professional:"پیشەکاری تاک"
- };
+ const roleNames={customer:"کڕیار",company:"خاوەنی کۆمپانیا",professional:"پیشەکاری تاک"};
+ const avatar=meta.avatar_url||"";
 
  let html=`
-  <h3>بەخێربێیت ${escapeHTML(meta.full_name||"")}</h3>
-  <p>ئیمەیڵ: ${escapeHTML(currentUser.email||"")}</p>
-  <p>ژمارەی مۆبایل: ${escapeHTML(meta.phone||"")}</p>
-  <p>جۆری هەژمار: ${roleNames[meta.role]||"بەکارهێنەر"}</p>`;
+ <div class="profile-top">
+  <img class="avatar" src="${escapeHTML(avatar||"https://placehold.co/150x150?text=NEXO")}" alt="Profile picture">
+  <div>
+   <h3>${escapeHTML(meta.full_name||"بەکارهێنەر")}</h3>
+   <p>${escapeHTML(roleNames[meta.role]||"بەکارهێنەر")}</p>
+   <button class="primary" onclick="toggleProfileEdit(true)">دەستکاریکردنی Profile</button>
+  </div>
+ </div>
+ <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+ <p><strong>ئیمەیڵ:</strong> ${escapeHTML(currentUser.email||"")}</p>
+ <p><strong>ژمارەی مۆبایل:</strong> ${escapeHTML(meta.phone||"")}</p>`;
 
  if(meta.role==="company"){
-  html+=`<p>ناوی کۆمپانیا: ${escapeHTML(meta.company_name||"")}</p>`;
+  html+=`<p><strong>ناوی کۆمپانیا:</strong> ${escapeHTML(meta.company_name||"")}</p>`;
  }
-
  if(meta.role==="company"||meta.role==="professional"){
   html+=`<p><strong>خزمەتگوزارییەکان:</strong><br>${(meta.service_categories||[]).map(escapeHTML).join("، ")}</p>`;
   html+=`<p><strong>شارەکانی کارکردن:</strong><br>${(meta.service_cities||[]).map(escapeHTML).join("، ")}</p>`;
  }
+ html+=`<div class="profile-edit hidden" id="profileEditForm">
+  <hr style="border:0;border-top:1px solid var(--border);margin:18px 0">
+  <h3>دەستکاریکردنی زانیارییەکان</h3>
+  <div class="field">
+   <label>وێنەی Profile</label>
+   <input id="editAvatar" type="file" accept="image/*" onchange="previewAvatar(event)">
+   <img id="avatarPreview" class="avatar" src="${escapeHTML(avatar||"https://placehold.co/150x150?text=NEXO")}" alt="پێشبینینی وێنە" style="display:block;margin-top:10px">
+  </div>
+  <div class="field">
+   <label>ناوی تەواو</label>
+   <input id="editFullName" value="${escapeHTML(meta.full_name||"")}" placeholder="ناوی تەواو">
+  </div>
+  <div class="field">
+   <label>Gmail / Email</label>
+   <input id="editEmail" type="email" value="${escapeHTML(currentUser.email||"")}" placeholder="name@example.com">
+  </div>
+  <div class="field">
+   <label>ژمارەی مۆبایل</label>
+   <input id="editPhone" type="tel" value="${escapeHTML(meta.phone||"")}" placeholder="07xxxxxxxxx">
+  </div>
+  <div class="field">
+   <label>وشەی نهێنی نوێ (ئەگەر دەتەوێت بیگۆڕیت)</label>
+   <input id="editPassword" type="password" placeholder="وشەی نهێنی نوێ">
+  </div>`;
+
+ if(meta.role==="company"){
+  html+=`<div class="field">
+   <label>ناوی کۆمپانیا</label>
+   <input id="editCompanyName" value="${escapeHTML(meta.company_name||"")}" placeholder="ناوی کۆمپانیا">
+  </div>`;
+ }
+
+ if(meta.role==="company"||meta.role==="professional"){
+  html+=`<div class="field">
+   <label>خزمەتگوزارییەکانت</label>
+   <div class="check-grid" id="editCategoryChoices"></div>
+  </div>
+  <div class="field">
+   <label>شارەکانی کارکردنت</label>
+   <div class="check-grid" id="editCityChoices"></div>
+  </div>`;
+ }
+
+ html+=`
+  <div class="profile-actions">
+   <button class="primary" onclick="saveProfile()">پاشەکەوتکردنی گۆڕانکارییەکان</button>
+   <button class="secondary" onclick="toggleProfileEdit(false)">هەڵوەشاندنەوە</button>
+  </div>
+  <div id="profileSaveMessage" class="profile-message hidden"></div>
+ </div>`;
 
  document.getElementById("profileInfo").innerHTML=html;
+}
+
+function toggleProfileEdit(show){
+ const form=document.getElementById("profileEditForm");
+ if(!form)return;
+ form.classList.toggle("hidden",!show);
+ if(show)buildEditChoices();
+}
+
+function buildEditChoices(){
+ if(!currentUser)return;
+ const meta=currentUser.user_metadata||{};
+ const catBox=document.getElementById("editCategoryChoices");
+ const cityBox=document.getElementById("editCityChoices");
+ if(!catBox||!cityBox)return;
+
+ const oldCats=meta.service_categories||[];
+ const oldCities=meta.service_cities||[];
+
+ catBox.innerHTML=categories.map(c=>`
+  <label class="check-item">
+   <input type="checkbox" name="editProviderCategory" value="${c.name}" ${oldCats.includes(c.name)?"checked":""}>
+   ${c.icon} ${c.name}
+  </label>`).join("");
+
+ cityBox.innerHTML=cities.map(c=>`
+  <label class="check-item">
+   <input type="checkbox" name="editProviderCity" value="${c}" ${oldCities.includes(c)?"checked":""}>
+   ${c}
+  </label>`).join("");
+}
+
+function previewAvatar(event){
+ const file=event.target.files&&event.target.files[0];
+ if(!file)return;
+ if(!file.type.startsWith("image/")){
+  alert("تکایە فایلێکی وێنە هەڵبژێرە.");
+  event.target.value="";
+  return;
+ }
+ if(file.size>5*1024*1024){
+  alert("قەبارەی وێنە نابێت لە ٥MB زیاتر بێت.");
+  event.target.value="";
+  return;
+ }
+ const preview=document.getElementById("avatarPreview");
+ preview.src=URL.createObjectURL(file);
+}
+
+async function saveProfile(){
+ if(!db||!currentUser)return;
+ const message=document.getElementById("profileSaveMessage");
+ const showSaveMessage=(text)=>{
+  message.textContent=text;
+  message.classList.remove("hidden");
+ };
+
+ const fullName=document.getElementById("editFullName").value.trim();
+ const email=document.getElementById("editEmail").value.trim();
+ const phone=document.getElementById("editPhone").value.trim();
+ const newPassword=document.getElementById("editPassword").value;
+ const oldEmail=currentUser.email||"";
+ const emailChanged=email!==oldEmail;
+
+ if(!fullName||!email){
+  showSaveMessage("ناو و ئیمەیڵ پێویستن.");
+  return;
+ }
+ if(newPassword&&newPassword.length<6){
+  showSaveMessage("وشەی نهێنی نوێ دەبێت لانیکەم ٦ پیت بێت.");
+  return;
+ }
+
+ const meta=currentUser.user_metadata||{};
+ const newData={
+  ...meta,
+  full_name:fullName,
+  phone:phone
+ };
+
+ if(meta.role==="company"){
+  newData.company_name=document.getElementById("editCompanyName").value.trim();
+  if(!newData.company_name){
+   showSaveMessage("ناوی کۆمپانیا بنووسە.");
+   return;
+  }
+ }
+
+ if(meta.role==="company"||meta.role==="professional"){
+  newData.service_categories=[...document.querySelectorAll('input[name="editProviderCategory"]:checked')].map(x=>x.value);
+  newData.service_cities=[...document.querySelectorAll('input[name="editProviderCity"]:checked')].map(x=>x.value);
+  if(!newData.service_categories.length||!newData.service_cities.length){
+   showSaveMessage("لانیکەم یەک خزمەتگوزاری و یەک شار هەڵبژێرە.");
+   return;
+  }
+ }
+
+ showSaveMessage("گۆڕانکارییەکان پاشەکەوت دەکرێن...");
+
+ // Upload profile image if selected
+ const imageInput=document.getElementById("editAvatar");
+ const imageFile=imageInput.files&&imageInput.files[0];
+
+ if(imageFile){
+  const extension=(imageFile.name.split(".").pop()||"jpg").toLowerCase();
+  const filePath=currentUser.id+"/"+Date.now()+"."+extension;
+  const {error:uploadError}=await db.storage.from("avatars").upload(filePath,imageFile,{
+   cacheControl:"3600",upsert:true,contentType:imageFile.type
+  });
+
+  if(uploadError){
+   showSaveMessage("هەڵە لە بارکردنی وێنە: "+uploadError.message+" — دڵنیابە Bucket ـی avatars هەیە و ڕێگەپێدانی Upload هەیە.");
+   return;
+  }
+
+  const {data:publicData}=db.storage.from("avatars").getPublicUrl(filePath);
+  newData.avatar_url=publicData.publicUrl;
+ }
+
+ const updateData={data:newData};
+ if(emailChanged)updateData.email=email;
+ if(newPassword)updateData.password=newPassword;
+
+ const {data,error}=await db.auth.updateUser(updateData);
+
+ if(error){
+  showSaveMessage("هەڵە لە پاشەکەوتکردن: "+error.message);
+  return;
+ }
+
+ currentUser=data.user||currentUser;
+
+ if(emailChanged){
+  showSaveMessage("زانیارییەکانت نوێکرانەوە. بۆ گۆڕینی ئیمەیڵ، لەوانەیە Supabase داوات لێبکات ئیمەیڵی نوێ پشتڕاست بکەیتەوە.");
+ }else{
+  showSaveMessage("گۆڕانکارییەکان بە سەرکەوتوویی پاشەکەوت کران.");
+ }
+
+ document.getElementById("editPassword").value="";
+ updateProfile();
 }
 
 function renderCategories(){
  const container=document.getElementById("categories");
  container.innerHTML="";
-
  categories.forEach(category=>{
   const card=document.createElement("div");
   card.className="category";
@@ -507,35 +633,28 @@ function renderCategories(){
  });
 }
 
+// SERVICES
 async function loadServices(){
  const container=document.getElementById("servicesList");
-
  if(!db){
   container.innerHTML='<div class="empty">بۆ پیشاندانی خزمەتگوزارییەکان، Supabase ڕێکبخە.</div>';
   return;
  }
-
  container.innerHTML='<div class="empty">چاوەڕێ بکە...</div>';
-
- const {data,error}=await db.from("services")
-  .select("*").eq("is_active",true).limit(50);
-
+ const {data,error}=await db.from("services").select("*").eq("is_active",true).limit(50);
  if(error){
   container.innerHTML=`<div class="empty">هەڵە: ${escapeHTML(error.message)}</div>`;
   return;
  }
-
  renderServices(data||[]);
 }
 
 function renderServices(items){
  const container=document.getElementById("servicesList");
-
  if(!items.length){
   container.innerHTML='<div class="empty">هیچ خزمەتگوزارییەک نەدۆزرایەوە.</div>';
   return;
  }
-
  container.innerHTML="";
  items.forEach(service=>{
   const card=document.createElement("div");
@@ -553,64 +672,51 @@ function renderServices(items){
 }
 
 async function searchServices(){
- if(!db){
-  await loadServices();
-  return;
- }
-
+ if(!db){await loadServices();return;}
  const term=document.getElementById("serviceSearch").value.trim();
  const city=document.getElementById("citySearch").value;
  let query=db.from("services").select("*").eq("is_active",true);
-
- if(term) query=query.ilike("title","%"+term+"%");
- if(city) query=query.eq("city",city);
-
+ if(term)query=query.ilike("title","%"+term+"%");
+ if(city)query=query.eq("city",city);
  const {data,error}=await query.limit(50);
  if(error){
-  document.getElementById("servicesList").innerHTML=
-   `<div class="empty">${escapeHTML(error.message)}</div>`;
+  document.getElementById("servicesList").innerHTML=`<div class="empty">${escapeHTML(error.message)}</div>`;
  }else{
   renderServices(data||[]);
  }
  document.getElementById("servicesSection").scrollIntoView({behavior:"smooth"});
 }
 
+// SERVICE REQUESTS
 function openRequest(service){
  if(!currentUser)return;
  selectedService=service;
- document.getElementById("requestServiceName").textContent=
-  service.title||"خزمەتگوزاری";
+ document.getElementById("requestServiceName").textContent=service.title||"خزمەتگوزاری";
+ document.getElementById("requestMessage").textContent="";
  document.getElementById("requestOverlay").classList.remove("hidden");
- document.getElementById("requestOverlay").style.display="flex";
 }
 
 function closeRequest(){
  document.getElementById("requestOverlay").classList.add("hidden");
- document.getElementById("requestOverlay").style.display="none";
 }
 
 async function submitRequest(){
  if(!db||!currentUser||!selectedService)return;
-
  const city=document.getElementById("requestCity").value;
  const details=document.getElementById("requestDetails").value.trim();
 
  const {error}=await db.from("service_requests").insert({
   customer_id:currentUser.id,
   service_id:selectedService.id,
-  city,
-  details,
-  status:"pending"
+  city,details,status:"pending"
  });
 
  if(error){
-  document.getElementById("requestMessage").textContent=
-   "هەڵە لە ناردنی داواکاری: "+error.message;
+  document.getElementById("requestMessage").textContent="هەڵە لە ناردنی داواکاری: "+error.message;
   return;
  }
 
- document.getElementById("requestMessage").textContent=
-  "داواکارییەکەت بە سەرکەوتوویی نێردرا.";
+ document.getElementById("requestMessage").textContent="داواکارییەکەت بە سەرکەوتوویی نێردرا.";
  document.getElementById("requestDetails").value="";
  loadMyRequests();
 }
@@ -618,27 +724,23 @@ async function submitRequest(){
 async function loadMyRequests(){
  const target=document.getElementById("myRequests");
  if(!target)return;
-
  if(!db||!currentUser){
   target.textContent="داواکارییەکان بەردەست نین.";
   return;
  }
 
  const {data,error}=await db.from("service_requests")
-  .select("*")
-  .eq("customer_id",currentUser.id)
+  .select("*").eq("customer_id",currentUser.id)
   .order("created_at",{ascending:false});
 
  if(error){
   target.textContent="نەتوانرا داواکارییەکان بار بکرێن.";
   return;
  }
-
  if(!data||!data.length){
   target.textContent="هێشتا هیچ داواکارییەکت نییە.";
   return;
  }
-
  target.innerHTML=data.map(item=>`
   <div class="account-box">
    <strong>${escapeHTML(item.status||"pending")}</strong>
@@ -647,6 +749,7 @@ async function loadMyRequests(){
   </div>`).join("");
 }
 
+// INITIALIZE
 async function initialize(){
  buildChoices();
  renderCategories();
@@ -659,15 +762,11 @@ async function initialize(){
  const {data}=await db.auth.getSession();
  currentUser=data.session?data.session.user:null;
 
- if(currentUser){
-  enterApp();
- }else{
-  document.getElementById("authGate").classList.remove("hidden");
- }
+ if(currentUser)enterApp();
+ else document.getElementById("authGate").classList.remove("hidden");
 
  db.auth.onAuthStateChange((_event,session)=>{
   currentUser=session?session.user:null;
-
   if(currentUser){
    enterApp();
   }else{
@@ -683,3 +782,4 @@ initialize();
 </script>
 </body>
 </html>
+
