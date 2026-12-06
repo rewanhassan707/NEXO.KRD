@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ku" dir="rtl">
 <head>
@@ -37,13 +38,25 @@ label{display:block;margin-top:7px;color:#43536b}
 .checkgrid label{background:#f1f6fb;padding:8px;border-radius:8px}
 .checkgrid input{width:auto;margin:0 5px}
 #notice{padding:12px;border-radius:10px;background:#e8f8fa;color:var(--navy);margin:10px 0;display:none}
-#map,#customerMap{height:280px;border-radius:12px;margin:10px 0;z-index:1}
+#map,#customerMap,#companyDirectoryMap{height:280px;border-radius:12px;margin:10px 0;z-index:1}
 .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:9px;z-index:90}
 .bottom-nav button{background:transparent;color:#718096;padding:5px 12px;font-weight:normal}
 .bottom-nav button.active{color:var(--teal)}
 .bottom-nav small{display:block}
 footer{text-align:center;color:var(--muted);padding:20px}
-@media(max-width:600px){main{padding:12px}.card{padding:14px}}
+.chat-box{border:1px solid var(--line);border-radius:12px;background:#f8fafc;padding:12px;min-height:220px;max-height:430px;overflow-y:auto;margin:12px 0}
+.chat-message{max-width:85%;padding:10px 13px;border-radius:13px;margin:8px 0;overflow-wrap:anywhere}
+.chat-message.mine{background:#dff8fa;margin-right:auto}
+.chat-message.theirs{background:white;border:1px solid var(--line);margin-left:auto}
+.chat-time{font-size:10px;color:var(--muted);display:block;margin-top:5px}
+.chat-input-row{display:flex;gap:8px;align-items:center}
+.chat-input-row input{margin:0;flex:1}
+.chat-input-row button{white-space:nowrap}
+.company-card{display:flex;gap:12px;align-items:center}
+.company-card .profile-photo{width:65px;height:65px;flex-shrink:0}
+.company-card .company-info{flex:1;min-width:0}
+.unread-dot{display:inline-block;background:#e34b5d;color:white;border-radius:20px;padding:2px 7px;font-size:11px}
+@media(max-width:600px){main{padding:12px}.card{padding:14px}.chat-input-row{flex-direction:column}.chat-input-row button{width:100%}}
 </style>
 </head>
 <body>
@@ -100,7 +113,7 @@ footer{text-align:center;color:var(--muted);padding:20px}
 <section id="home" class="hidden">
   <div class="card">
     <h2>خزمەتگوزارییەکان</h2>
-    <label>شار</label>
+    <label>شاری خزمەتگوزاری</label>
     <select id="cityFilter" onchange="loadServices()"></select>
     <label>گەڕان</label>
     <input id="search" placeholder="ناوی خزمەتگوزاری..." oninput="renderServices()">
@@ -111,9 +124,39 @@ footer{text-align:center;color:var(--muted);padding:20px}
     <h3>خزمەتگوزارییەکان</h3>
     <div id="serviceList">بارکردنی زانیاری...</div>
   </div>
+
+  <div class="card">
+    <h2>کۆمپانیاکان لەسەر نەخشە</h2>
+    <p class="muted">کۆمپانیاکان لە شارە جیاوازەکان ببینە و پێش داواکاری لەگەڵیان گفتوگۆ بکە.</p>
+    <div id="companyDirectoryMap"></div>
+    <button class="secondary" onclick="loadCompanyDirectory()">نوێکردنەوەی نەخشە و کۆمپانیاکان</button>
+    <div id="companyDirectory">بارکردنی کۆمپانیاکان...</div>
+  </div>
+
+  <div class="card">
+    <h3>چاتەکانم لەگەڵ کۆمپانیاکان</h3>
+    <div id="customerChats"></div>
+  </div>
+
   <div class="card">
     <h3>داواکارییەکانم</h3>
     <div id="myRequests"></div>
+  </div>
+</section>
+
+<section id="chatPanel" class="card hidden">
+  <button class="secondary" onclick="backFromChat()">گەڕانەوە</button>
+  <h2 id="chatTitle">چاتی کۆمپانیا</h2>
+  <p id="chatSubtitle" class="muted">چاتی تایبەتی نێوان کڕیار و کۆمپانیا</p>
+  <div id="chatMessages" class="chat-box"></div>
+  <div class="chat-input-row">
+    <input id="chatInput" placeholder="پەیامەکەت بنووسە..." maxlength="2000">
+    <button onclick="sendChatMessage()">ناردن</button>
+  </div>
+  <button class="secondary" style="margin-top:10px" onclick="refreshChat()">نوێکردنەوەی چات</button>
+  <p class="muted">دەتوانیت لێرە بپرسی ئایا کۆمپانیا دەتوانێت بۆ شارەکەت بێت یان نا. چات کردن بە تەنها داواکاری دروست ناکات.</p>
+  <div id="chatRequestAction" class="hidden">
+    <button onclick="startRequestFromChat()">ناردنی داواکاری فەرمی</button>
   </div>
 </section>
 
@@ -165,6 +208,11 @@ footer{text-align:center;color:var(--muted);padding:20px}
     <input id="svcPrice" type="number" min="0">
     <button onclick="addService()">زیادکردنی خزمەتگوزاری</button>
     <div id="myServices"></div>
+  </div>
+
+  <div class="card">
+    <h3>چاتی کڕیارەکان</h3>
+    <div id="providerChats"></div>
   </div>
 
   <div class="card">
@@ -220,9 +268,12 @@ const categories=[
 ["📱","تەکنەلۆژیا"],["🏠","چاکسازی ماڵ"],["🌸","پێرفیوم و عەتر"]
 ];
 const cities=["هەولێر","سلێمانی","سۆران","شەقڵاوە","مێرگەسۆر","زاخۆ","دهۆک","ماسیف (پیرمام)","بەغدا"];
+
 let user=null,profile=null,providerProfiles=[],services=[],currentService=null;
-let companyMap=null,companyMarker=null,customerMap=null;
+let companyMap=null,companyMarker=null,customerMap=null,directoryMap=null;
 let pinLat=null,pinLng=null,selectedCategory="";
+let activeConversation=null,activeChatCompany=null,chatReturnTo="home";
+let chatRequestService=null;
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -233,7 +284,7 @@ function note(t){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function hideAll(){
-  ["account","auth","home","requestBox","providerPanel","profile","providerDetail","customerLocationView"].forEach(id=>$(id).classList.add("hidden"));
+  ["account","auth","home","requestBox","providerPanel","profile","providerDetail","customerLocationView","chatPanel"].forEach(id=>$(id).classList.add("hidden"));
 }
 function showAccount(){
   hideAll();
@@ -297,9 +348,7 @@ async function signUp(email,password){
   if(error){note(error.message);return;}
   if(!data.user){note("هەژمار دروست نەبوو.");return;}
   user=data.user;
-  const {error:pe}=await db.from("profiles").upsert({
-    id:user.id,role,full_name:name,phone
-  });
+  const {error:pe}=await db.from("profiles").upsert({id:user.id,role,full_name:name,phone});
   if(pe){note(pe.message);return;}
   if(role!=="customer"){
     const {error:pr}=await db.from("provider_profiles").upsert({
@@ -323,7 +372,7 @@ async function signIn(email,password){
   if(error){note(error.message);return;}
   user=data.user;
   await prepareProfile();
-  await enterApp();
+  if(profile)await enterApp();
 }
 async function prepareProfile(){
   const {data,error}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -339,7 +388,8 @@ async function prepareProfile(){
     profile=created;
   }
   if(profile.role!=="customer"){
-    const {data:p}=await db.from("provider_profiles").select("*").eq("provider_id",user.id).maybeSingle();
+    const {data:p,error:pe}=await db.from("provider_profiles").select("*").eq("provider_id",user.id).maybeSingle();
+    if(pe){note(pe.message);return;}
     providerProfiles=p?[p]:[];
   }
 }
@@ -349,11 +399,8 @@ async function enterApp(){
   $("profileNav").classList.remove("hidden");
   $("logoutNav").classList.remove("hidden");
   $("bottomNav").classList.remove("hidden");
-  if(profile.role==="customer"){
-    showHome();
-  }else{
-    showProviderPanel();
-  }
+  if(profile.role==="customer")showHome();
+  else showProviderPanel();
 }
 function showHome(){
   hideAll();
@@ -361,6 +408,8 @@ function showHome(){
   $("bottomNav").classList.remove("hidden");
   loadServices();
   loadMyRequests();
+  loadCompanyDirectory();
+  loadCustomerChats();
 }
 function backHome(){
   if(profile.role==="customer")showHome();
@@ -369,15 +418,15 @@ function backHome(){
 async function loadServices(){
   const {data,error}=await db.from("services").select("*").eq("is_active",true).order("created_at",{ascending:false});
   if(error){$("serviceList").textContent=error.message;return;}
-  services=data||[];
-  const ids=[...new Set(services.map(s=>s.company_id||s.professional_id).filter(Boolean))];
+  let allServices=data||[];
+  const ids=[...new Set(allServices.map(s=>s.company_id||s.professional_id).filter(Boolean))];
   let map={};
   if(ids.length){
-    const {data:p}=await db.from("provider_profiles").select("*").in("provider_id",ids);
+    const {data:p,error:pe}=await db.from("provider_profiles").select("*").in("provider_id",ids);
+    if(pe){$("serviceList").textContent=pe.message;return;}
     (p||[]).forEach(x=>map[x.provider_id]=x);
   }
-  providerProfiles=Object.values(map);
-  services=services.filter(s=>{
+  services=allServices.filter(s=>{
     const pid=s.company_id||s.professional_id;
     const p=map[pid];
     const city=$("cityFilter").value;
@@ -397,10 +446,189 @@ function renderServices(){
       <p><b>${Number(s.price||0).toLocaleString()} دینار</b></p>
       <p>${esc(s.provider?.company_name||s.provider?.full_name||"پێشکەر")}</p>
       ${s.provider?.avatar_url?`<img class="profile-photo" src="${esc(s.provider.avatar_url)}">`:""}
-      ${s.provider?.company_latitude?`<p><a target="_blank" href="https://www.google.com/maps?q=${s.provider.company_latitude},${s.provider.company_longitude}">شوێنی کۆمپانیا لە نەخشە</a></p>`:""}
+      ${s.provider?.company_latitude!=null&&s.provider?.company_longitude!=null?`<p><a target="_blank" href="https://www.google.com/maps?q=${s.provider.company_latitude},${s.provider.company_longitude}">شوێنی کۆمپانیا لە نەخشە</a></p>`:""}
       <button onclick="openRequest('${s.id}')">داواکردنی خزمەتگوزاری</button>
     </div>`).join("")||"هیچ خزمەتگوزارییەک نەدۆزرایەوە.";
 }
+
+/* ===========================
+   نەخشە و لیستی کۆمپانیاکان
+=========================== */
+async function loadCompanyDirectory(){
+  $("companyDirectory").textContent="بارکردنی کۆمپانیاکان...";
+  const {data,error}=await db.from("provider_profiles").select("*").eq("role","company");
+  if(error){$("companyDirectory").textContent="هەڵە لە بارکردنی کۆمپانیاکان: "+error.message;return;}
+  const companies=data||[];
+  renderCompanyDirectory(companies);
+  setTimeout(()=>drawCompanyDirectoryMap(companies),200);
+}
+function renderCompanyDirectory(companies){
+  $("companyDirectory").innerHTML=companies.map(c=>`
+    <div class="provider company-card">
+      ${c.avatar_url?`<img class="profile-photo" src="${esc(c.avatar_url)}">`:`<div class="profile-photo" style="background:#eaf1f8;display:grid;place-items:center;font-size:28px">🏢</div>`}
+      <div class="company-info">
+        <b>${esc(c.company_name||c.full_name||"کۆمپانیا")}</b>
+        <p class="muted">شارەکانی کارکردن: ${esc((c.service_cities||[]).join("، ")||"دیاری نەکراوە")}</p>
+        <p class="muted">بەشەکان: ${esc((c.service_categories||[]).join("، ")||"")}</p>
+        <button onclick="openCompanyChat('${c.provider_id}')">چات لەگەڵ کۆمپانیا</button>
+      </div>
+    </div>`).join("")||"هێشتا هیچ کۆمپانیایەک تۆمار نەکراوە.";
+}
+function drawCompanyDirectoryMap(companies){
+  if(!window.L)return;
+  if(directoryMap){directoryMap.remove();directoryMap=null;}
+  directoryMap=L.map("companyDirectoryMap").setView([36.1911,44.0091],7);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(directoryMap);
+  let count=0;
+  companies.forEach(c=>{
+    if(c.company_latitude==null||c.company_longitude==null)return;
+    const marker=L.marker([c.company_latitude,c.company_longitude]).addTo(directoryMap);
+    marker.bindPopup(`<b>${esc(c.company_name||c.full_name||"کۆمپانیا")}</b><br><button onclick="openCompanyChat('${c.provider_id}')">کردنەوەی چات</button>`);
+    count++;
+  });
+  if(count===0){
+    $("companyDirectory").insertAdjacentHTML("afterbegin",'<p class="muted">هێشتا هیچ کۆمپانیایەک شوێنی لەسەر نەخشە دیاری نەکردووە. کۆمپانیاکان دەتوانن لە بەشی بەڕێوەبردن شوێنی خۆیان دیاری بکەن.</p>');
+  }
+  setTimeout(()=>directoryMap.invalidateSize(),200);
+}
+
+/* ===========================
+   چاتی کڕیار و کۆمپانیا
+=========================== */
+async function openCompanyChat(companyId){
+  if(!user){showAuth("login");return;}
+  if(profile.role!=="customer"){note("ئەم بەشە بۆ کڕیارە.");return;}
+  if(companyId===user.id){note("ناتوانیت لەگەڵ هەژماری خۆت چات بکەیت.");return;}
+  const {data:company,error:companyError}=await db.from("provider_profiles")
+    .select("*").eq("provider_id",companyId).eq("role","company").maybeSingle();
+  if(companyError){note(companyError.message);return;}
+  if(!company){note("کۆمپانیا نەدۆزرایەوە.");return;}
+  activeChatCompany=company;
+  const {data:existing,error:findError}=await db.from("company_conversations")
+    .select("*").eq("customer_id",user.id).eq("company_id",companyId).maybeSingle();
+  if(findError){note(findError.message);return;}
+  let conversation=existing;
+  if(!conversation){
+    const {data:created,error:createError}=await db.from("company_conversations")
+      .insert({customer_id:user.id,company_id:companyId}).select().single();
+    if(createError){
+      // لە کاتی دروستبوونی هاوکاتی چات، جارێکی تر دەگەڕێینەوە بۆ گفتوگۆکە
+      const {data:retry}=await db.from("company_conversations")
+        .select("*").eq("customer_id",user.id).eq("company_id",companyId).maybeSingle();
+      if(!retry){note(createError.message);return;}
+      conversation=retry;
+    }else conversation=created;
+  }
+  activeConversation=conversation;
+  chatReturnTo="home";
+  $("chatTitle").textContent=company.company_name||company.full_name||"کۆمپانیا";
+  $("chatSubtitle").textContent="گفتوگۆی تایبەتی لەگەڵ کۆمپانیا";
+  $("chatRequestAction").classList.add("hidden");
+  hideAll();
+  $("chatPanel").classList.remove("hidden");
+  $("bottomNav").classList.remove("hidden");
+  await refreshChat();
+}
+async function openProviderChat(conversationId){
+  const {data:conversation,error}=await db.from("company_conversations")
+    .select("*").eq("id",conversationId).maybeSingle();
+  if(error||!conversation){note(error?.message||"چات نەدۆزرایەوە.");return;}
+  activeConversation=conversation;
+  activeChatCompany=null;
+  chatReturnTo="provider";
+  const {data:customer}=await db.from("profiles").select("*").eq("id",conversation.customer_id).maybeSingle();
+  $("chatTitle").textContent=customer?.full_name||"کڕیار";
+  $("chatSubtitle").textContent="وەڵامدانەوەی کڕیار";
+  $("chatRequestAction").classList.add("hidden");
+  hideAll();
+  $("chatPanel").classList.remove("hidden");
+  $("bottomNav").classList.remove("hidden");
+  await refreshChat();
+}
+async function refreshChat(){
+  if(!activeConversation)return;
+  const {data,error}=await db.from("company_messages").select("*")
+    .eq("conversation_id",activeConversation.id).order("created_at",{ascending:true});
+  if(error){$("chatMessages").textContent="هەڵە: "+error.message;return;}
+  const messages=data||[];
+  $("chatMessages").innerHTML=messages.map(m=>`
+    <div class="chat-message ${m.sender_id===user.id?"mine":"theirs"}">
+      ${esc(m.message)}
+      <span class="chat-time">${new Date(m.created_at).toLocaleString("ku-IQ")}</span>
+    </div>`).join("")||'<p class="muted">هێشتا هیچ پەیامێک نەنێردراوە. یەکەم پەیام بنێرە.</p>';
+  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+}
+async function sendChatMessage(){
+  if(!activeConversation||!user)return;
+  const message=$("chatInput").value.trim();
+  if(!message){note("پەیامێک بنووسە.");return;}
+  const {error}=await db.from("company_messages").insert({
+    conversation_id:activeConversation.id,
+    sender_id:user.id,
+    message
+  });
+  if(error){note("نەتوانرا پەیامەکە بنێردرێت: "+error.message);return;}
+  $("chatInput").value="";
+  await refreshChat();
+  if(profile.role==="customer")loadCustomerChats();
+  else loadProviderChats();
+}
+$("chatInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendChatMessage();}
+});
+function backFromChat(){
+  activeConversation=null;
+  activeChatCompany=null;
+  if(chatReturnTo==="provider")showProviderPanel();
+  else showHome();
+}
+async function loadCustomerChats(){
+  if(!user||profile?.role!=="customer")return;
+  const {data,error}=await db.from("company_conversations").select("*")
+    .eq("customer_id",user.id).order("created_at",{ascending:false});
+  if(error){$("customerChats").textContent=error.message;return;}
+  const conversations=data||[];
+  if(!conversations.length){$("customerChats").textContent="هێشتا هیچ چاتێکت لەگەڵ کۆمپانیا نییە.";return;}
+  const ids=conversations.map(c=>c.company_id);
+  const {data:companies}=await db.from("provider_profiles").select("*").in("provider_id",ids);
+  const companyMap={};
+  (companies||[]).forEach(c=>companyMap[c.provider_id]=c);
+  $("customerChats").innerHTML=conversations.map(c=>{
+    const company=companyMap[c.company_id];
+    return `<div class="service">
+      <b>${esc(company?.company_name||company?.full_name||"کۆمپانیا")}</b>
+      <p class="muted">گفتوگۆی تایبەتی</p>
+      <button onclick="openCompanyChat('${c.company_id}')">کردنەوەی چات</button>
+    </div>`;
+  }).join("");
+}
+async function loadProviderChats(){
+  if(!user||profile?.role==="customer")return;
+  const {data,error}=await db.from("company_conversations").select("*")
+    .eq("company_id",user.id).order("created_at",{ascending:false});
+  if(error){$("providerChats").textContent=error.message;return;}
+  const conversations=data||[];
+  if(!conversations.length){$("providerChats").textContent="هێشتا هیچ کڕیارێک چاتی لەگەڵت نەکردووە.";return;}
+  const ids=conversations.map(c=>c.customer_id);
+  const {data:customers}=await db.from("profiles").select("*").in("id",ids);
+  const customerMap={};
+  (customers||[]).forEach(c=>customerMap[c.id]=c);
+  $("providerChats").innerHTML=conversations.map(c=>`
+    <div class="service">
+      <b>${esc(customerMap[c.customer_id]?.full_name||"کڕیار")}</b>
+      <p class="muted">گفتوگۆی تایبەتی پێش داواکاری</p>
+      <button onclick="openProviderChat('${c.id}')">وەڵامدانەوەی چات</button>
+    </div>`).join("");
+}
+function startRequestFromChat(){
+  note("بۆ ناردنی داواکاری، تکایە خزمەتگوزارییەکە لە لیستی خزمەتگوزارییەکان هەڵبژێرە.");
+  showHome();
+  $("serviceList").scrollIntoView({behavior:"smooth"});
+}
+
+/* ===========================
+   داواکارییەکان
+=========================== */
 function openRequest(id){
   if(!user){showAuth("login");return;}
   currentService=services.find(s=>s.id===id);
@@ -453,12 +681,15 @@ async function loadMyRequests(){
       <p>${esc(r.city||"")}</p>
     </div>`).join("")||"هیچ داواکارییەک نییە.";
 }
+
+/* ===========================
+   بەڕێوەبردنی کۆمپانیا و پیشەکار
+=========================== */
 async function showProviderPanel(){
   hideAll();
   $("providerPanel").classList.remove("hidden");
   $("bottomNav").classList.remove("hidden");
   $("companyMapArea").classList.toggle("hidden",profile.role!=="company");
-  $("companyMapArea").classList.toggle("hidden",profile.role==="professional");
   const {data:p}=await db.from("provider_profiles").select("*").eq("provider_id",user.id).maybeSingle();
   if(p){
     $("providerName").value=p.full_name||"";
@@ -470,13 +701,14 @@ async function showProviderPanel(){
   if(profile.role==="company")initCompanyMap();
   loadProviderServices();
   loadProviderRequests();
+  loadProviderChats();
 }
 function initCompanyMap(){
   setTimeout(()=>{
     if(companyMap){companyMap.invalidateSize();return;}
     companyMap=L.map("map").setView([36.1911,44.0091],11);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(companyMap);
-    if(pinLat&&pinLng){
+    if(pinLat!=null&&pinLng!=null){
       companyMarker=L.marker([pinLat,pinLng]).addTo(companyMap);
       companyMap.setView([pinLat,pinLng],14);
     }
@@ -515,6 +747,7 @@ async function saveProviderSettings(){
   if(error){note(error.message);return;}
   await db.from("profiles").update({full_name:name,phone}).eq("id",user.id);
   note("زانیاری پاشەکەوت کرا.");
+  if(profile.role==="company")loadCompanyDirectory();
 }
 async function addService(){
   const title=$("svcTitle").value.trim();
@@ -588,6 +821,10 @@ async function showCustomerLocation(id){
     L.marker([data.latitude,data.longitude]).addTo(customerMap).bindPopup("شوێنی کڕیار").openPopup();
   },250);
 }
+
+/* ===========================
+   پرۆفایل و چوونەدەرەوە
+=========================== */
 async function showProfile(){
   hideAll();
   $("profile").classList.remove("hidden");
@@ -633,12 +870,15 @@ async function saveProfile(){
 }
 async function showOrders(){
   if(profile.role==="customer")await loadMyRequests();
-  else await loadProviderRequests();
+  else{
+    await loadProviderRequests();
+    await loadProviderChats();
+  }
   backHome();
 }
 async function logout(){
   await db.auth.signOut();
-  user=null;profile=null;
+  user=null;profile=null;activeConversation=null;activeChatCompany=null;
   $("loginNav").classList.remove("hidden");
   $("signupNav").classList.remove("hidden");
   $("profileNav").classList.add("hidden");
@@ -652,7 +892,8 @@ async function initialize(){
   if(data.session){
     user=data.session.user;
     await prepareProfile();
-    await enterApp();
+    if(profile)await enterApp();
+    else showAccount();
   }else showAccount();
 }
 db.auth.onAuthStateChange((event,session)=>{
